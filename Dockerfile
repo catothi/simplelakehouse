@@ -4,6 +4,12 @@ USER root
 
 RUN apt-get update && apt-get install -y curl
 
+# Python 3.11 für die Executors, passend zur Python-Version im Jupyter-Container
+RUN apt-get install -y software-properties-common && \
+    add-apt-repository -y ppa:deadsnakes/ppa && \
+    apt-get update && apt-get install -y python3.11 && \
+    apt-get clean
+
 # Python-Pakete für Spark 4.0
 RUN pip3 install delta-spark==4.0.0
 RUN pip3 install pyspark==4.0.0

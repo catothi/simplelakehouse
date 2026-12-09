@@ -10,6 +10,7 @@ services:
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     environment:
       - SPARK_NO_DAEMONIZE=true
+      - SPARK_MASTER_OPTS=-Dspark.ui.reverseProxy=true -Dspark.deploy.defaultCores=2
     ports:
       - '8080:8080'
       - '7077:7077'
@@ -18,7 +19,7 @@ services:
     networks:
       - spark-network
 
-  spark-worker:
+  spark-worker: &spark-worker
     image: spark-master:latest
     container_name: spark-worker-container
     build:
@@ -27,14 +28,32 @@ services:
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     environment:
       - SPARK_NO_DAEMONIZE=true
-      - SPARK_WORKER_MEMORY=5G
-      - SPARK_WORKER_CORES=3
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_OPTS=-Dspark.ui.reverseProxy=true
     volumes:
       - ./hdfs:/hdfs
     depends_on:
       - spark-master
     networks:
       - spark-network
+
+  # Weitere Worker mit derselben Konfiguration wie spark-worker
+  spark-worker-2:
+    <<: *spark-worker
+    container_name: spark-worker-2-container
+
+  spark-worker-3:
+    <<: *spark-worker
+    container_name: spark-worker-3-container
+
+  spark-worker-4:
+    <<: *spark-worker
+    container_name: spark-worker-4-container
+
+  spark-worker-5:
+    <<: *spark-worker
+    container_name: spark-worker-5-container
 
   jupyter:
     container_name: jupyter-container
@@ -44,8 +63,10 @@ services:
     environment:
       - JUPYTER_ENABLE_LAB=yes
       - JUPYTER_PASSWORD=admin123admin
+      - PYSPARK_PYTHON=python3.11
     ports:
       - '8888:8888'
+      - '4040:4040'
     volumes:
       - ./hdfs:/hdfs
     working_dir: /hdfs

@@ -1,11 +1,13 @@
-# Ignoriere den hdfs-Ordner
-hdfs/
+# Inhalte des hdfs-Ordners ignorieren (Ordner selbst bleibt erhalten)
+hdfs/*
+!hdfs/.gitkeep
 
 # Ignoriere den jupyter-app-Ordner
 jupyter-app/
 
-# Ignoriere den minio-Ordner
-minio-data/
-
+# Inhalte des minio-Ordners ignorieren (Ordner selbst bleibt erhalten)
+minio-data/*
+!minio-data/.gitkeep
 
 datasets/
+.DS_Store
