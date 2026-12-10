@@ -29,3 +29,8 @@ RUN pip3 install pyorc
 RUN pip3 install jsons
 RUN pip3 install kaggle
 RUN pip3 install deltalake
+
+# S3A-Connector für den Spark-Driver (Zugriff auf MinIO via s3a://), passend zu den Workern
+RUN cd "$(python3 -c 'import pyspark, os; print(os.path.join(os.path.dirname(pyspark.__file__), "jars"))')" && \
+    curl -fsSLO https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.4.1/hadoop-aws-3.4.1.jar && \
+    curl -fsSLO https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/2.24.6/bundle-2.24.6.jar

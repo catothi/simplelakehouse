@@ -16,17 +16,14 @@ RUN pip3 install pyspark==4.0.0
 RUN pip3 install boto3
 RUN pip3 install minio
 
-# JAR-Dateien for Spark 4.0 
 # JAR-Dateien für Spark 4.0
-RUN mkdir -p /opt/spark/jars && \
-    curl -O https://repo1.maven.org/maven2/io/delta/delta-spark_2.13/4.0.0/delta-spark_2.13-4.0.0.jar \
-    && curl -O https://repo1.maven.org/maven2/io/delta/delta-storage/4.0.0/delta-storage-4.0.0.jar \
-    && curl -O https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.648/aws-java-sdk-bundle-1.12.648.jar \
-    && curl -O https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.4.0/hadoop-aws-3.4.0.jar \
-    && mv delta-spark_2.13-4.0.0.jar /opt/spark/jars/ \
-    && mv delta-storage-4.0.0.jar /opt/spark/jars/ \
-    && mv aws-java-sdk-bundle-1.12.648.jar /opt/spark/jars/ \
-    && mv hadoop-aws-3.4.0.jar /opt/spark/jars/
+# hadoop-aws muss zur Hadoop-Version von Spark 4.0.0 passen (3.4.1) und benötigt
+# das AWS SDK v2 (software.amazon.awssdk:bundle), nicht das alte SDK v1 (aws-java-sdk-bundle).
+RUN mkdir -p /opt/spark/jars && cd /opt/spark/jars && \
+    curl -fsSLO https://repo1.maven.org/maven2/io/delta/delta-spark_2.13/4.0.0/delta-spark_2.13-4.0.0.jar \
+    && curl -fsSLO https://repo1.maven.org/maven2/io/delta/delta-storage/4.0.0/delta-storage-4.0.0.jar \
+    && curl -fsSLO https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.4.1/hadoop-aws-3.4.1.jar \
+    && curl -fsSLO https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/2.24.6/bundle-2.24.6.jar
 
 USER spark
 WORKDIR /opt/spark/work-dir
