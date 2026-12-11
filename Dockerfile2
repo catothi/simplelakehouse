@@ -1,36 +1,35 @@
-FROM jupyter/base-notebook:latest
-ARG spark_version=4.0.0
-ARG hadoop_version=3.3 
+# Dockerfile2 – Jupyter (Spark driver)
+# The jupyter/* images on Docker Hub are no longer updated -> quay.io/jupyter
+# Python 3.13 must match the Python version of the Spark executors (see Dockerfile)
+FROM quay.io/jupyter/base-notebook:python-3.13
 
-USER root 
-RUN apt-get update && apt-get install -y curl
+ARG SPARK_VERSION=4.2.0
+ARG DELTA_VERSION=4.4.1
+ARG HADOOP_AWS_VERSION=3.5.0
+ARG AWS_SDK_VERSION=2.35.4
+ARG S3_ANALYTICS_ACCELERATOR_VERSION=1.3.1
 
+USER root
+# Java 21 – same major version as on the Spark workers
 RUN apt-get update && \
-    apt-get install -y openjdk-17-jdk && \
-    apt-get clean
-
-RUN ln -sfn /usr/lib/jvm/java-17-openjdk-$(dpkg --print-architecture) /usr/lib/jvm/default-java
+    apt-get install -y --no-install-recommends curl openjdk-21-jdk-headless && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* && \
+    ln -sfn /usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture) /usr/lib/jvm/default-java
 ENV JAVA_HOME=/usr/lib/jvm/default-java
 ENV PATH="$JAVA_HOME/bin:$PATH"
 
+# Python packages (pyspark and delta-spark pinned, the rest in the latest version)
+RUN pip install --no-cache-dir \
+        pyspark==${SPARK_VERSION} \
+        delta-spark==${DELTA_VERSION} \
+        deltalake boto3 minio pandas pyarrow fastparquet avro pyorc jsons kaggle sparksql-magic nbconvert
 
+# Jars for the Spark driver: S3A connector (MinIO / RustFS via s3a://) and Delta Lake
+RUN cd "$(python -c 'import pyspark, os; print(os.path.join(os.path.dirname(pyspark.__file__), "jars"))')" && \
+    curl -fsSLO https://repo1.maven.org/maven2/io/delta/delta-spark_2.13/${DELTA_VERSION}/delta-spark_2.13-${DELTA_VERSION}.jar && \
+    curl -fsSLO https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar && \
+    curl -fsSLO https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar && \
+    curl -fsSLO https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/${AWS_SDK_VERSION}/bundle-${AWS_SDK_VERSION}.jar && \
+    curl -fsSLO https://repo1.maven.org/maven2/software/amazon/s3/analyticsaccelerator/analyticsaccelerator-s3/${S3_ANALYTICS_ACCELERATOR_VERSION}/analyticsaccelerator-s3-${S3_ANALYTICS_ACCELERATOR_VERSION}.jar
 
-# Python-Pakete für Spark 4.0
-RUN pip3 install delta-spark==4.0.0
-RUN pip3 install pyspark==4.0.0
-RUN pip3 install boto3
-RUN pip3 install minio
-RUN pip3 install sparksql-magic
-RUN pip3 install pandas
-RUN pip3 install pyarrow
-RUN pip3 install fastparquet
-RUN pip3 install avro
-RUN pip3 install pyorc
-RUN pip3 install jsons
-RUN pip3 install kaggle
-RUN pip3 install deltalake
-
-# S3A-Connector für den Spark-Driver (Zugriff auf MinIO via s3a://), passend zu den Workern
-RUN cd "$(python3 -c 'import pyspark, os; print(os.path.join(os.path.dirname(pyspark.__file__), "jars"))')" && \
-    curl -fsSLO https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.4.1/hadoop-aws-3.4.1.jar && \
-    curl -fsSLO https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/2.24.6/bundle-2.24.6.jar
+# Jupyter keeps running as root (as before), so notebooks can write everywhere below /hdfs

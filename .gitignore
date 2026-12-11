@@ -9,5 +9,9 @@ jupyter-app/
 minio-data/*
 !minio-data/.gitkeep
 
+# Inhalte des rustfs-Ordners ignorieren (Ordner selbst bleibt erhalten)
+rustfs-data/*
+!rustfs-data/.gitkeep
+
 datasets/
 .DS_Store
